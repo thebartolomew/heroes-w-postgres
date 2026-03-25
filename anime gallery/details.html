@@ -1,30 +1,185 @@
 <!DOCTYPE html>
-<html>
+<html lang="ru">
 <head>
+    <meta charset="UTF-8">
     <title>{{.Name}} - Details</title>
-    <link rel="stylesheet" href="/static/style.css">
+    <link rel="stylesheet" href="/static/details.css">
+    <style>
+        /* Добавим стили прямо сюда, чтобы сразу увидеть результат */
+        body {
+            background-color: #0f172a;
+            color: #f8fafc;
+            font-family: sans-serif;
+            display: flex;
+            justify-content: center;
+            padding: 40px;
+        }
+
+        .container {
+            max-width: 900px;
+            background: #1e293b;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .back-link {
+            color: #38bdf8;
+            text-decoration: none;
+            display: inline-block;
+            margin-bottom: 20px;
+        }
+
+        .hero-content {
+            display: flex;
+            gap: 40px;
+            align-items: flex-start;
+        }
+
+        .detailsImg {
+            width: 300px;
+            border-radius: 15px;
+            border: 3px solid #38bdf8;
+        }
+
+        .stats {
+            flex-grow: 1;
+        }
+
+        .stats h1 {
+            margin-top: 0;
+            color: #38bdf8;
+            font-size: 2.5rem;
+        }
+
+        .stat-item {
+            margin-bottom: 20px;
+        }
+
+        .stat-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        /* Полоска прогресса */
+        .bar-bg {
+            background: #334155;
+            height: 12px;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            background: #38bdf8;
+            height: 100%;
+            border-radius: 10px;
+            /* Самая крутая часть: Go подставляет значение в width */
+            transition: width 0.5s ease-in-out;
+        }
+    </style>
 </head>
 <body>
 
-<section>
 <div class="container">
-    <a href="/">← Назад в галерею</a>
-    <h1>{{.Name}}</h1>
+    <a href="/" class="back-link">← Назад в галерею</a>
 
-    <div class="gallery">
-        <div class="item">
-            <img class="detailsImg" src="https://akabab.github.io/superhero-api/api/images/md/{{.Slug}}.jpg" alt="{{.Name}}">
-        </div>
+    <div class="hero-content">
+        <div class="image-box">
+            <img class="detailsImg" src="{{.Images.Md}}" alt="{{.Name}}">
+
+        </div>п
 
         <div class="stats">
+            <h1>{{.Name}}</h1>
             <h2>Характеристики:</h2>
-            <ul>
-                <li>Интеллект: {{.Powerstats.Intelligence}}</li>
-                <li>Сила: {{.Powerstats.Strength}}</li>
-            </ul>
+
+            <div class="stat-item">
+                <div class="stat-label">
+                    <span>Интеллект</span>
+                    <span>{{.Powerstats.Intelligence}}%</span>
+                </div>
+                <div class="bar-bg">
+                    <div class="bar-fill" style="width: {{.Powerstats.Intelligence}}%"></div>
+                </div>
+            </div>
+
+            <div class="stat-item">
+                <div class="stat-label">
+                    <span>Сила</span>
+                    <span>{{.Powerstats.Strength}}%</span>
+                </div>
+                <div class="bar-bg">
+                    <div class="bar-fill" style="width: {{.Powerstats.Strength}}%"></div>
+                </div>
+            </div>
+
+            <div class="stat-item">
+                <div class="stat-label">
+                    <span>Скорость</span>
+                    <span>{{.Powerstats.Speed}}%</span>
+                </div>
+                <div class="bar-bg">
+                    <div class="bar-fill" style="width: {{.Powerstats.Speed}}%"></div>
+                </div>
+            </div>
+
+
+            <div class="stat-item">
+                <div class="stat-label">
+                    <span>Выносливость</span>
+                    <span>{{.Powerstats.Durability}}%</span>
+                </div>
+                <div class="bar-bg">
+                    <div class="bar-fill" style="width: {{.Powerstats.Durability}}%"></div>
+                </div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">
+                    <span>Мощь</span>
+                    <span>{{.Powerstats.Power}}%</span>
+                </div>
+                <div class="bar-bg">
+                    <div class="bar-fill" style="width: {{.Powerstats.Power}}%"></div>
+                </div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">
+                    <span>Боевые навыки</span>
+                    <span>{{.Powerstats.Combat}}%</span>
+                </div>
+                <div class="bar-bg">
+                    <div class="bar-fill" style="width: {{.Powerstats.Combat}}%"></div>
+                </div>
+            </div>
+
+            <div class="hero-desc">
+                <p><strong>Пол:</strong> {{.Appearance.Gender}}</p>
+                <p><strong>Раса:</strong> {{.Appearance.Race}}</p>
+                <p><strong>Рост:</strong> {{index .Appearance.Height 1}}</p>
+                <p><strong>Вес:</strong> {{index .Appearance.Weight 1}}</p>
+                <p><strong>Цвет глаз:</strong> {{.Appearance.EyeColor}}</p>
+                <p><strong>Цвет волос:</strong> {{.Appearance.HairColor}}</p>
+            </div>
+
+
+            <div class="extra-info" style="margin-top: 30px; border-top: 1px solid #334155; padding-top: 20px;">
+                <h3>Биография</h3>
+                <p><strong>Полное имя:</strong> {{.Biography.FullName}}</p>
+                <p><strong>Место рождения:</strong> {{.Biography.PlaceOfBirth}}</p>
+                <p><strong>Прозвища: </strong> {{.Biography.Aliases}}</p>
+                <p><strong>Первое появление:</strong> {{.Biography.FirstAppearance}}</p>
+                <p><strong>Издатель:</strong> {{.Biography.Publisher}}</p>
+
+                <h3 style="margin-top: 20px;">Работа</h3>
+                <p><strong>Род занятий:</strong> {{.Work.Occupation}}</p>
+                <p><strong>База:</strong> {{.Work.Base}}</p>
+            </div>
+
+
         </div>
     </div>
 </div>
-</section>
+
 </body>
 </html>

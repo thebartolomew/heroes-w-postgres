@@ -1,0 +1,27 @@
+
+services:
+  db:
+    image: postgres:18-alpine # Более надежная версия
+    restart: always
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: justice_league
+    ports:
+      - "5433:5432" # Изменил на 5433, чтобы не конфликтовать с твоим Windows Postgres
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  app:
+    build: .
+    restart: on-failure # Перезапустится, если база еще не готова
+    ports:
+      - "8080:8080"
+    depends_on:
+      - db
+    environment:
+      DB_URL: "postgres://user:password@db:5432/justice_league?sslmode=disable"
+
+volumes:
+  postgres_data:

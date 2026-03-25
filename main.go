@@ -1,115 +1,93 @@
 package main
 
 import (
-	"encoding/json"
 	"fmt"
 	"html/template"
+	"justice-league/database"
+	"log"
 	"net/http"
 )
 
-// Наша анкета (как Player, только для галереи)
-type Character struct {
-	Id         int    `json:"id"`
-	Name       string `json:"name"`
-	Slug       string `json:"slug"`
-	Powerstats struct {
-		Intelligence int `json:"intelligence"`
-		Strength     int `json:"strength"`
-		Speed        int `json:"speed"`
-	} `json:"powerstats"`
-	Images struct {
-		Sm string `json:"sm"` // Маленькая картинка
-		Lg string `json:"lg"` // Большая картинка
-	} `json:"images"`
-}
-
-func getHero(id string) (*Character, error) {
-	// Новый URL (без токена, напрямую к базе на GitHub)
-	url := fmt.Sprintf("https://cdn.jsdelivr.net/gh/akabab/superhero-api@0.3.0/api/id/%s.json", id)
-
-	resp, err := http.Get(url)
-	if err != nil {
-		return nil, err
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("Герой не найден")
-	}
-
-	var hero Character
-	if err := json.NewDecoder(resp.Body).Decode(&hero); err != nil {
-		return nil, err
-	}
-	return &hero, nil
-}
-
-func handler(w http.ResponseWriter, r *http.Request) {
-	ids := []string{"644", "70", "720", "263", "491", "564"}
-
-	var league []Character
-
-	for _, id := range ids {
-		hero, err := getHero(id)
-		if err == nil {
-			league = append(league, *hero)
-		}
-		fmt.Println("Ссылка на картинку:", hero.Images.Lg)
-	}
-
-	// 1. Пытаемся прочитать шаблон
-	tmpl, err := template.ParseFiles("./anime gallery/index.html")
-	if err != nil {
-		// Если файла нет, мы не паникуем, а пишем ошибку в браузере
-		http.Error(w, "Не удалось найти шаблон index.html: "+err.Error(), http.StatusInternalServerError)
-		return
-	}
-
-	// 2. Пытаемся заполнить шаблон данными
-	err = tmpl.Execute(w, league)
-	if err != nil {
-		http.Error(w, "Ошибка при заполнении шаблона: "+err.Error(), http.StatusInternalServerError)
-	}
-}
 func main() {
-	// Раздача статики
+	db, err := database.ConnectDB()
+	if err != nil {
+		log.Fatal("Ошибка подключения к БД:", err)
+	}
+
+	// ВАЖНО: Если база уже заполнена (563 записи есть),
+	// этот блок с загрузкой из API ниже можно удалить или закомментировать!
+	//allHeroes, err := api.GetAllHeroes()
+	//if err != nil {
+	//	log.Println("Ошибка получения героев из API:", err)
+	//}
+	//for _, h := range allHeroes {
+	//	database.SaveHero(db, h)
+	//}
+	//fmt.Println("✅ База данных успешно заполнена героями!")
+
+	// 1. Статика
 	fs := http.FileServer(http.Dir("./anime gallery"))
 	http.Handle("/static/", http.StripPrefix("/static/", fs))
+	fmt.Println(fs)
 
-	// Главная страница со списком всех героев
-	http.HandleFunc("/", handler)
-
-	// НОВАЯ СТРАНИЦА: Детальная информация о герое
-	http.HandleFunc("/hero/", func(w http.ResponseWriter, r *http.Request) {
-
-		// r.URL.Path — это строка типа "/hero/644"
-		// Нам нужно отрезать "/hero/" (это 6 символов), чтобы получить "644"
-		id := r.URL.Path[len("/hero/"):]
-
-		if id == "" {
-			http.Error(w, "ID героя не указан", http.StatusBadRequest)
+	// 2. Главная страница (Берем из БД!)
+	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/" {
+			http.NotFound(w, r)
 			return
 		}
-
-		// Вызываем твою функцию получения героя
-		hero, err := getHero(id)
+		// Теперь никаких циклов с API. Берем 24 героя из базы.
+		league, err := database.GetHeroesFromDB(db, 24)
 		if err != nil {
-			http.Error(w, "Герой не найден", http.StatusNotFound)
+			http.Error(w, err.Error(), 500)
 			return
 		}
+		tmpl, _ := template.ParseFiles("./anime gallery/index.html")
+		tmpl.Execute(w, league)
+		fmt.Println("Пришел запрос:", r.URL.Path)
 
-		// Парсим новый шаблон для деталей
-		tmpl, err := template.ParseFiles("./anime gallery/details.html")
-		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-			return
-		}
-
-		// Отправляем данные одного героя в шаблон
-		tmpl.Execute(w, hero)
 	})
 
-	fmt.Println("Сервер запущен на http://localhost:8080")
-	http.ListenAndServe(":8080", nil)
+	// 3. ПОИСК (Вот сюда вписываем SearchHeroes)
+	http.HandleFunc("/search", func(w http.ResponseWriter, r *http.Request) {
+		query := r.URL.Query().Get("hero_id")
+		fmt.Println("Ищем героя:", query) // Добавь это, чтобы видеть запрос в консоли
 
+		results, err := database.SearchHeroes(db, query)
+		if err != nil {
+			fmt.Println("Ошибка поиска:", err)
+			return
+		}
+		fmt.Printf("Найдено героев: %d\n", len(results))
+
+		tmpl, _ := template.ParseFiles("./anime gallery/index.html")
+		tmpl.Execute(w, results)
+		fmt.Println("Пришел запрос:", r.URL.Path)
+
+	})
+
+	// 4. Детальная страница героя (из БД)
+	http.HandleFunc("/hero/", func(w http.ResponseWriter, r *http.Request) {
+		id := r.URL.Path[len("/hero/"):]
+
+		// Раньше тут было api.GetHero(id), теперь тянем из своей базы:
+		hero, err := database.GetHeroDetailFromDB(db, id)
+		if err != nil {
+			log.Printf("Ошибка получения героя %s из БД: %v", id, err)
+			http.Error(w, "Герой не найден в базе", 404)
+			return
+		}
+
+		tmpl, err := template.ParseFiles("./anime gallery/details.html")
+		if err != nil {
+			http.Error(w, err.Error(), 500)
+			return
+		}
+		tmpl.Execute(w, hero)
+		fmt.Println("Пришел запрос:", r.URL.Path)
+
+	})
+
+	fmt.Println("🚀 Сервер запущен: http://localhost:8080")
+	log.Fatal(http.ListenAndServe(":8080", nil))
 }

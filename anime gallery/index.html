@@ -1,39 +1,160 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ru">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Anime</title>
-  <link rel="stylesheet" href="/static/style.css">
+  <title>Justice League Gallery</title>
   <link rel="icon" href="http://sun9-63.userapi.com/s/v1/ig2/xOflhYJZFsTXkkApzLQ9C-M66BOmNgfwpWQQ3v-3MGHLTRkWJv6tFXbNuzcGQDdubdyjcsiTCJwX9cWWfXJ_U-JH.jpg?size=200x200&quality=96&crop=92,0,692,692&ava=1">
+
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --accent: #38bdf8;
+      --text: #f8fafc;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      margin: 0;
+      display: flex;
+      justify-content: center;
+    }
+
+    .container {
+      max-width: 1100px;
+      width: 100%;
+      padding: 40px 20px;
+    }
+
+    .header h1 {
+      text-align: center;
+      font-size: 3rem;
+      margin-bottom: 30px;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: var(--accent);
+    }
+
+    /* Форма поиска */
+    .search-box {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 50px;
+    }
+
+    .search-box form {
+      display: flex;
+      gap: 10px;
+      background: var(--card-bg);
+      padding: 10px;
+      border-radius: 15px;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .search-box input {
+      background: transparent;
+      border: none;
+      color: white;
+      padding: 10px 15px;
+      font-size: 1rem;
+      outline: none;
+      width: 250px;
+    }
+
+    .search-box button {
+      background: var(--accent);
+      border: none;
+      padding: 10px 25px;
+      border-radius: 10px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+
+    .search-box button:hover {
+      transform: scale(1.05);
+    }
+
+    /* Галерея */
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 30px;
+    }
+
+    /* Исправленная ссылка-карточка */
+    .item-link {
+      text-decoration: none;
+      color: inherit;
+      transition: transform 0.3s ease;
+    }
+
+    .item {
+      background: var(--card-bg);
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.05);
+      height: 100%;
+    }
+
+    .item img {
+      width: 100%;
+      height: 300px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .item h3 {
+      text-align: center;
+      padding: 15px;
+      margin: 0;
+      font-size: 1.2rem;
+    }
+
+    .item-link:hover {
+      transform: translateY(-10px);
+    }
+
+    .item-link:hover .item {
+      border-color: var(--accent);
+      box-shadow: 0 10px 30px rgba(56, 189, 248, 0.2);
+    }
+  </style>
 </head>
 
 <body>
-  
-  <section>
-    <div class="container">
-      <div class="header">
-        <h1>Justice league</h1>
-      </div>
-      <input type="text">
-      <div class="gallery">
-        {{range . }}
-
-        <a href="/hero/{{.Id}}">
-        <div class="item">
-          <img src="https://cdn.jsdelivr.net/gh/akabab/superhero-api@0.3.0/api/images/md/{{.Slug}}.jpg" alt="{{.Name}}">
-            <h3>{{ .Name }}</h3>
-        </div>
-        {{ end }}
-        </a>
-        
-      </div>
-      </div>
-      </div>
-    </div>
-  </section>
-  <div class='portfolio'>
+<div class="container">
+  <div class="header">
+    <h1>Comics characters</h1>
   </div>
-</body>
 
+  <div class="search-box">
+    <form action="/search" method="GET">
+      <input type="text" name="hero_id" placeholder="Имя героя (например, Bat)" required>
+      <button type="submit">Поиск в базе</button>
+    </form>
+  </div>
+
+  <div class="gallery">
+    {{range . }}
+    <a href="/hero/{{.Id}}" class="item-link">
+      <div class="item">
+        {{ if .Images.Md }}
+        <img src="{{.Images.Md}}" alt="{{.Name}}">
+        {{ else if .Images.Sm }}
+        <img src="{{.Images.Sm}}" alt="{{.Name}}">
+        {{ else }}
+        <img src="/static/placeholder.jpg" alt="Нет фото">
+        {{ end }}
+
+        <h3>{{ .Name }}</h3>
+      </div>
+    </a>
+    {{ end }}
+  </div>
+</div>
+</body>
 </html>
