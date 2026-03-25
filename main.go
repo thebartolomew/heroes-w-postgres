@@ -6,6 +6,7 @@ import (
 	"justice-league/database"
 	"log"
 	"net/http"
+	"os"
 )
 
 func main() {
@@ -28,7 +29,6 @@ func main() {
 	// 1. Статика
 	fs := http.FileServer(http.Dir("./anime gallery"))
 	http.Handle("/static/", http.StripPrefix("/static/", fs))
-	fmt.Println(fs)
 
 	// 2. Главная страница (Берем из БД!)
 	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
@@ -42,7 +42,10 @@ func main() {
 			http.Error(w, err.Error(), 500)
 			return
 		}
-		tmpl, _ := template.ParseFiles("./anime gallery/index.html")
+		tmpl, err := template.ParseFiles("./anime gallery/index.html")
+		if err != nil {
+			http.Error(w, "Ошибка шаблона: "+err.Error(), 500)
+		}
 		tmpl.Execute(w, league)
 		fmt.Println("Пришел запрос:", r.URL.Path)
 
@@ -56,11 +59,15 @@ func main() {
 		results, err := database.SearchHeroes(db, query)
 		if err != nil {
 			fmt.Println("Ошибка поиска:", err)
+			http.Error(w, "Ошибка поиска: "+err.Error(), 500)
 			return
 		}
 		fmt.Printf("Найдено героев: %d\n", len(results))
 
-		tmpl, _ := template.ParseFiles("./anime gallery/index.html")
+		tmpl, err := template.ParseFiles("./anime gallery/index.html")
+		if err != nil {
+			http.Error(w, "Ошибка шаблона: "+err.Error(), 500)
+		}
 		tmpl.Execute(w, results)
 		fmt.Println("Пришел запрос:", r.URL.Path)
 
@@ -88,6 +95,12 @@ func main() {
 
 	})
 
-	fmt.Println("🚀 Сервер запущен: http://localhost:8080")
+	port := os.Getenv("PORT")
+
+	if port == "" {
+		port = "8080"
+	}
+
+	fmt.Printf("🚀 Сервер запущен: %s\n", port)
 	log.Fatal(http.ListenAndServe(":8080", nil))
 }

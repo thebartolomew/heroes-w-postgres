@@ -9,11 +9,22 @@ import (
 	_ "github.com/lib/pq" // Импорт драйвера (важно!)
 )
 
-// Подключение к базе
+//// Подключение к базе
+//func ConnectDB() (*sql.DB, error) {
+//	connStr := os.Getenv("DB_URL")
+//	if connStr == "" {
+//		connStr = "user=postgres password=tamayoSama1769 dbname=postgres sslmode=disable"
+//	}
+//
+//	return sql.Open("postgres", connStr)
+//}
+
 func ConnectDB() (*sql.DB, error) {
 	connStr := os.Getenv("DB_URL")
 	if connStr == "" {
-		connStr = "user=postgres password=tamayoSama1769 dbname=postgres sslmode=disable"
+		// Данные для подключения к базе ВНЕ докера (твоя локальная БД в Windows)
+		// Убедись, что порт 5433 совпадает с тем, что ты прописал в портах docker-compose
+		connStr = "host=localhost port=5433 user=user password=password dbname=justice_league sslmode=disable"
 	}
 
 	return sql.Open("postgres", connStr)
